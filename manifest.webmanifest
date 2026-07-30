@@ -1,0 +1,20 @@
+{
+  "name": "大圣识字 · 儿童成长工作台",
+  "short_name": "大圣识字",
+  "description": "适合 5 岁儿童的故事化识字工作台",
+  "lang": "zh-CN",
+  "start_url": "./?variant=A",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#f5c84c",
+  "theme_color": "#f5c84c",
+  "icons": [
+    {
+      "src": "assets/dasheng-mascot.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
