@@ -95,6 +95,24 @@ const chapterOneExtensions = {
 };
 
 const distractorBank = ["水","火","米","大","小","上","下","人","口","木","山","日","月","天","云","花","果","车","家","红","白"];
+const mascotStyles = {
+  classic: { label: "齐天小圣" },
+  explorer: { label: "花果山探险家" },
+  scholar: { label: "识字小先生" },
+};
+const journeyCharacters = {
+  wukong: { label: "孙悟空" },
+  bajie: { label: "猪八戒" },
+  shaheshang: { label: "沙和尚" },
+  tangseng: { label: "唐僧" },
+};
+const mascotExpressions = {
+  normal: { label: "日常表情", icon: "🙂", speech: "准备好了吗？我们继续闯关！" },
+  cry: { label: "大哭", icon: "😭", speech: "呜呜，难过的时候，哭一会儿也没关系。" },
+  angry: { label: "生气", icon: "😠", speech: "哼！先深呼吸一下，再想想办法。" },
+  laugh: { label: "开怀大笑", icon: "😆", speech: "哈哈哈哈，今天真开心！" },
+};
+const dailyMascotPlan = ["classic", "bajie", "explorer", "shaheshang", "scholar", "tangseng"];
 const state = { day: 1, step: 0, view: "play", attempts: {}, learned: [], recipe: [], muted: false, voiceProfile: "dasheng", feedback: "", completedDays: new Set(), gameProgress: 0, gameSelected: null, gameFlipped: [], gameMatched: [], storyPage: 0, storyPlaying: false, storyPlayed: false, drawColor: "#e85c3c" };
 const app = document.querySelector("#app");
 const variantLabel = document.querySelector("#variantLabel");
@@ -154,9 +172,24 @@ function loadDay(dayNumber, speak = false) {
   render({ speak });
 }
 
+function activeMascotVisual() {
+  return dailyMascotPlan[(state.day - 1) % dailyMascotPlan.length];
+}
+
+function activeMascotExpression() {
+  const stepId = steps[state.step]?.id;
+  if (stepId === "reward") return "laugh";
+  if (stepId === "story") return state.day % 2 ? "angry" : "cry";
+  return "normal";
+}
+
 function monkey() {
   const mood = steps[state.step]?.id === "reward" ? "mood-celebrate" : "mood-idle";
-  return `<button class="character ${mood}" data-action="mascot" aria-label="点一下大圣，让他挥手说话"><span class="mascot-sprite" aria-hidden="true"><i class="sprite-layer sprite-base"></i><i class="sprite-layer sprite-alt"></i></span></button>`;
+  const visual = activeMascotVisual();
+  const character = ["classic", "explorer", "scholar"].includes(visual) ? "wukong" : visual;
+  const expression = activeMascotExpression();
+  const label = character === "wukong" ? `${journeyCharacters.wukong.label}·${mascotStyles[visual].label}` : journeyCharacters[character].label;
+  return `<button class="character ${mood}" data-mascot="${visual}" data-expression="${expression}" data-action="mascot" aria-label="第${state.day}天伙伴：${label}，${mascotExpressions[expression].label}"><span class="mascot-sprite" aria-hidden="true"><i class="sprite-layer sprite-base"></i><i class="sprite-layer sprite-alt"></i></span></button>`;
 }
 
 function dailyScene() {
@@ -289,12 +322,13 @@ function setupDrawingCanvas() {
 app.addEventListener("click", event => {
   const dayButton = event.target.closest("[data-day]"); if (dayButton) { loadDay(Number(dayButton.dataset.day), true); return; }
   const propButton = event.target.closest("[data-prop]"); if (propButton) { propButton.classList.remove("activated"); void propButton.offsetWidth; propButton.classList.add("activated"); narrate(propButton.dataset.say); setTimeout(()=>propButton.classList.remove("activated"),900); return; }
-  const button = event.target.closest("button"); if (!button) return; const action = button.dataset.action;
+  const button = event.target.closest("button"); if (!button) return;
+  const action = button.dataset.action;
   if (action === "month") { state.view = "month"; speechSynthesis?.cancel(); render(); return; }
   if (action === "back-play") { state.view = "play"; render(); return; }
   if (action === "sound") { state.muted = !state.muted; render(); if (!state.muted) narrate(steps[state.step]?.text || "声音打开了"); return; }
   if (action === "replay") { const step = steps[state.step]; narrate(step.target ? `请找到，${step.target}。这个字是，${step.target}。` : `${step.text} ${step.prompt}`); return; }
-  if (action === "mascot") { button.classList.remove("mood-idle","mood-celebrate","mood-encourage"); button.classList.add("mood-cheer"); narrate("嘿嘿，跟俺老孙一起闯关吧！"); setTimeout(()=>{button.classList.remove("mood-cheer");button.classList.add(steps[state.step].id === "reward" ? "mood-celebrate" : "mood-idle");},950); return; }
+  if (action === "mascot") { button.classList.remove("mood-idle","mood-celebrate","mood-encourage"); button.classList.add("mood-cheer"); narrate(mascotExpressions[activeMascotExpression()].speech); setTimeout(()=>{button.classList.remove("mood-cheer");button.classList.add(steps[state.step].id === "reward" ? "mood-celebrate" : "mood-idle");},950); return; }
   if (action === "next") { state.step += 1; state.feedback = ""; render({ speak: true }); return; }
   if (action === "restart") { loadDay(state.day, true); return; }
   if (action === "complete") { state.completedDays.add(state.day); if (state.day < 30) state.day += 1; state.view = "month"; steps = buildSteps(monthPlan[state.day - 1]); render(); return; }

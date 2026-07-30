@@ -43,6 +43,17 @@ button:focus-visible { outline: 5px solid #222; outline-offset: 4px; }
 .character { position: relative; flex: 0 0 auto; width: clamp(220px, 26vw, 350px); aspect-ratio: 1; padding: 0; border: 0; background: transparent; cursor: pointer; transform-origin: 50% 82%; }
 .mascot-sprite { position: relative; display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 5px rgba(61,41,20,.18)); }
 .sprite-layer { position: absolute; inset: 0; display: block; background-image: url("assets/dasheng-sprite-v2.png"); background-size: 300% 200%; background-repeat: no-repeat; will-change: opacity; }
+.character[data-mascot="explorer"] .sprite-layer { background-image: url("assets/dasheng-sprite-explorer-alpha.png"); }
+.character[data-mascot="scholar"] .sprite-layer { background-image: url("assets/dasheng-sprite-scholar-alpha.png"); }
+.character[data-mascot="bajie"] .sprite-layer { background-image: url("assets/bajie-sprite-alpha.png"); }
+.character[data-mascot="shaheshang"] .sprite-layer { background-image: url("assets/shaheshang-sprite-alpha.png"); }
+.character[data-mascot="tangseng"] .sprite-layer { background-image: url("assets/tangseng-sprite-alpha.png"); }
+.character[data-mascot="classic"] { --emotion-sheet: url("assets/dasheng-emotions-classic-alpha.png"); }
+.character[data-mascot="explorer"] { --emotion-sheet: url("assets/dasheng-emotions-explorer-alpha.png"); }
+.character[data-mascot="scholar"] { --emotion-sheet: url("assets/dasheng-emotions-scholar-alpha.png"); }
+.character[data-mascot="bajie"] { --emotion-sheet: url("assets/bajie-emotions-alpha.png"); }
+.character[data-mascot="shaheshang"] { --emotion-sheet: url("assets/shaheshang-emotions-alpha.png"); }
+.character[data-mascot="tangseng"] { --emotion-sheet: url("assets/tangseng-emotions-alpha.png"); }
 .sprite-base { background-position: 0 0; opacity: 1; }
 .sprite-alt { background-position: 50% 0; opacity: 0; }
 .character.mood-idle .mascot-sprite { animation: none; }
@@ -58,6 +69,11 @@ button:focus-visible { outline: 5px solid #222; outline-offset: 4px; }
 .character.mood-encourage .mascot-sprite { animation: mascotEncourage .75s ease-in-out both; }
 .character.mood-encourage .sprite-alt { animation: blinkFade .75s ease-in-out both; }
 .character.mood-celebrate .mascot-sprite { animation: none; }
+.character:not([data-expression="normal"]) .sprite-layer { background-image: var(--emotion-sheet); background-size: 300% 100%; animation: none !important; }
+.character:not([data-expression="normal"]) .sprite-alt { display: none; }
+.character[data-expression="cry"] .sprite-base { background-position: 0 0 !important; }
+.character[data-expression="angry"] .sprite-base { background-position: 50% 0 !important; }
+.character[data-expression="laugh"] .sprite-base { background-position: 100% 0 !important; }
 
 .map-button, .secondary { min-height: 48px; padding: 0 18px; border: 3px solid rgba(32,50,58,.18); border-radius: 17px; color: var(--ink); background: rgba(255,255,255,.9); font-weight: 900; cursor: pointer; }
 .book-map { position: absolute; z-index: 9; top: 36px; left: 40px; }
@@ -367,6 +383,10 @@ button:focus-visible { outline: 5px solid #222; outline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .mascot-sprite, .sprite-layer { animation: none !important; }
+}
+
+@media (max-width: 1180px) {
+  .voice-picker { max-width: 128px; padding-left: 10px; }
 }
 
 @media (max-width: 760px), (orientation: portrait) {

@@ -56,6 +56,23 @@ const steps = [
   },
 ];
 
+const mascotStyles = {
+  classic: { label: "齐天小圣" },
+  explorer: { label: "花果山探险家" },
+  scholar: { label: "识字小先生" },
+};
+const journeyCharacters = {
+  wukong: { label: "孙悟空", greeting: "俺老孙来陪你闯关啦！" },
+  bajie: { label: "猪八戒", greeting: "嘿嘿，老猪也来一起认字！" },
+  shaheshang: { label: "沙和尚", greeting: "别着急，我陪你一步一步来。" },
+  tangseng: { label: "唐僧", greeting: "静下心来，我们一起读一读。" },
+};
+const mascotExpressions = {
+  normal: { label: "日常表情", icon: "🙂", speech: "准备好了吗？我们继续闯关！" },
+  cry: { label: "大哭", icon: "😭", speech: "呜呜，俺老孙也有难过的时候。" },
+  angry: { label: "生气", icon: "😠", speech: "哼！先深呼吸一下，再想想办法。" },
+  laugh: { label: "开怀大笑", icon: "😆", speech: "哈哈哈哈，今天真开心！" },
+};
 const state = {
   step: 0,
   attempts: { 水: 0, 火: 0, 米: 0 },
@@ -75,7 +92,8 @@ let availableVoices = [];
 
 function monkey() {
   const mood = steps[state.step].id === "reward" ? "mood-celebrate" : "mood-idle";
-  return `<button class="character ${mood}" data-action="mascot" aria-label="点一下大圣，让他挥手说话"><span class="mascot-sprite" aria-hidden="true"><i class="sprite-layer sprite-base"></i><i class="sprite-layer sprite-alt"></i></span></button>`;
+  const expression = steps[state.step].id === "reward" ? "laugh" : "normal";
+  return `<button class="character ${mood}" data-mascot="classic" data-expression="${expression}" data-action="mascot" aria-label="孙悟空·齐天小圣，${mascotExpressions[expression].label}"><span class="mascot-sprite" aria-hidden="true"><i class="sprite-layer sprite-base"></i><i class="sprite-layer sprite-alt"></i></span></button>`;
 }
 
 function voiceControls() {
@@ -205,7 +223,7 @@ app.addEventListener("click", event => {
   if (action === "mascot") {
     button.classList.remove("mood-idle", "mood-celebrate", "mood-encourage");
     button.classList.add("mood-cheer");
-    narrate("嘿嘿，跟俺老孙一起闯关吧！");
+    narrate(mascotExpressions[steps[state.step].id === "reward" ? "laugh" : "normal"].speech);
     setTimeout(() => {
       button.classList.remove("mood-cheer");
       button.classList.add(steps[state.step].id === "reward" ? "mood-celebrate" : "mood-idle");
