@@ -202,6 +202,7 @@ button:focus-visible { outline: 5px solid #222; outline-offset: 4px; }
 .listen-chip:is(button) { border: 3px solid rgba(32,50,58,.18); cursor: pointer; box-shadow: 0 4px 0 rgba(32,50,58,.12); }
 .listen-chip:is(button):active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(32,50,58,.12); }
 .audio-controls { display: flex; align-items: center; gap: 10px; }
+.audio-demo-badge { padding: 8px 11px; border-radius: 999px; color: #7a431f; background: #fff0ae; font-size: 13px; font-weight: 900; white-space: nowrap; }
 .voice-picker { min-height: 48px; padding: 0 38px 0 16px; border: 3px solid rgba(32,50,58,.18); border-radius: 18px; color: var(--ink); background: rgba(255,255,255,.92); font-weight: 800; font-size: 16px; }
 .book-voice { position: absolute; z-index: 8; top: 36px; right: 40px; }
 

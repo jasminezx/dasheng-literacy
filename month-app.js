@@ -122,6 +122,7 @@ let speechRunId = 0;
 let storyRunId = 0;
 let availableVoices = [];
 let steps = [];
+let activeNarrationAudio = null;
 
 function unique(items) { return [...new Set(items)]; }
 
@@ -200,7 +201,8 @@ function dailyScene() {
 function heroVisual() { return `<div class="hero-stack">${dailyScene()}${monkey()}</div>`; }
 
 function voiceControls() {
-  return `<div class="audio-controls"><select class="voice-picker" aria-label="选择语音类型">${Object.entries(voiceProfiles).map(([key, profile]) => `<option value="${key}" ${state.voiceProfile === key ? "selected" : ""}>${profile.label}</option>`).join("")}</select><button class="sound" data-action="sound" aria-label="${state.muted ? "打开声音" : "关闭声音"}">${state.muted ? "🔇" : "🔊"}</button></div>`;
+  const demoBadge = state.day === 1 && Object.keys(window.PREGENERATED_AUDIO || {}).length ? `<span class="audio-demo-badge">🎙️ 第1天预录</span>` : "";
+  return `<div class="audio-controls">${demoBadge}<select class="voice-picker" aria-label="选择备用系统语音">${Object.entries(voiceProfiles).map(([key, profile]) => `<option value="${key}" ${state.voiceProfile === key ? "selected" : ""}>${profile.label}</option>`).join("")}</select><button class="sound" data-action="sound" aria-label="${state.muted ? "打开声音" : "关闭声音"}">${state.muted ? "🔇" : "🔊"}</button></div>`;
 }
 
 function topbar() {
@@ -280,7 +282,7 @@ function render({ speak = false } = {}) {
   app.innerHTML = variant === "A" ? renderA(step) : variant === "B" ? renderB(step) : renderC(step);
   variantLabel.textContent = `${variant} · ${variants[variant]}`;
   if (speak) {
-    const speakText = step.target ? `${step.text} ${step.prompt}` : step.id === "story" ? `${step.idiom}。${step.panels[0]}` : step.id === "pattern" ? "观察顺序，找一找下一个是什么。" : step.id === "drawing" ? step.prompt : step.text;
+    const speakText = step.target ? `${step.text} ${step.prompt}` : step.id === "story" ? `${step.idiom}。${step.panels[0]}` : step.id === "pattern" ? "观察顺序，找一找下一个是什么。" : step.id === "drawing" ? step.prompt : step.instruction || step.text;
     if (speakText) narrate(speakText);
   }
   if (step.id === "drawing") setupDrawingCanvas();
@@ -289,13 +291,40 @@ function render({ speak = false } = {}) {
 function refreshVoices() { if (!("speechSynthesis" in window)) return; availableVoices = speechSynthesis.getVoices().filter(voice => /zh|cmn|Chinese|Mandarin/i.test(`${voice.lang} ${voice.name}`)); }
 function pickVoice(profile) { refreshVoices(); for (const pattern of profile.preferred) { const match = availableVoices.find(voice => pattern.test(voice.name)); if (match) return match; } return availableVoices[0] || null; }
 
-function narrate(text) {
-  if (state.muted || !("speechSynthesis" in window)) return;
-  const runId = ++speechRunId; speechSynthesis.cancel();
+function setMascotSpeaking(runId, active) {
+  if (runId !== speechRunId) return;
+  document.querySelectorAll(".character").forEach(character => character.classList.toggle("is-speaking", active));
+}
+
+function speakWithSystemVoice(text, runId) {
+  if (!("speechSynthesis" in window) || runId !== speechRunId) return;
   const profile = voiceProfiles[state.voiceProfile]; const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "zh-CN"; utterance.voice = pickVoice(profile); utterance.rate = profile.rate; utterance.pitch = profile.pitch; utterance.volume = 1;
-  const setSpeaking = active => { if (runId !== speechRunId) return; document.querySelectorAll(".character").forEach(character => character.classList.toggle("is-speaking", active)); };
-  utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false); speechSynthesis.speak(utterance);
+  utterance.onstart = () => setMascotSpeaking(runId, true);
+  utterance.onend = () => setMascotSpeaking(runId, false);
+  utterance.onerror = () => setMascotSpeaking(runId, false);
+  speechSynthesis.speak(utterance);
+}
+
+function stopNarration() {
+  speechRunId += 1;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (activeNarrationAudio) { activeNarrationAudio.pause(); activeNarrationAudio = null; }
+  document.querySelectorAll(".character").forEach(character => character.classList.remove("is-speaking"));
+}
+
+function narrate(text) {
+  if (state.muted) return;
+  stopNarration();
+  const runId = speechRunId;
+  const source = window.PREGENERATED_AUDIO?.[text];
+  if (!source) { speakWithSystemVoice(text, runId); return; }
+  const audio = new Audio(source);
+  activeNarrationAudio = audio;
+  audio.onplay = () => setMascotSpeaking(runId, true);
+  audio.onended = () => { activeNarrationAudio = null; setMascotSpeaking(runId, false); };
+  audio.onerror = () => { activeNarrationAudio = null; setMascotSpeaking(runId, false); speakWithSystemVoice(text, runId); };
+  audio.play().catch(() => audio.onerror());
 }
 
 function gentleRetry(button, target) {
@@ -324,9 +353,9 @@ app.addEventListener("click", event => {
   const propButton = event.target.closest("[data-prop]"); if (propButton) { propButton.classList.remove("activated"); void propButton.offsetWidth; propButton.classList.add("activated"); narrate(propButton.dataset.say); setTimeout(()=>propButton.classList.remove("activated"),900); return; }
   const button = event.target.closest("button"); if (!button) return;
   const action = button.dataset.action;
-  if (action === "month") { state.view = "month"; speechSynthesis?.cancel(); render(); return; }
+  if (action === "month") { state.view = "month"; stopNarration(); render(); return; }
   if (action === "back-play") { state.view = "play"; render(); return; }
-  if (action === "sound") { state.muted = !state.muted; render(); if (!state.muted) narrate(steps[state.step]?.text || "声音打开了"); return; }
+  if (action === "sound") { state.muted = !state.muted; if (state.muted) stopNarration(); render(); if (!state.muted) narrate(steps[state.step]?.text || "声音打开了"); return; }
   if (action === "replay") { const step = steps[state.step]; narrate(step.target ? `请找到，${step.target}。这个字是，${step.target}。` : `${step.text} ${step.prompt}`); return; }
   if (action === "mascot") { button.classList.remove("mood-idle","mood-celebrate","mood-encourage"); button.classList.add("mood-cheer"); narrate(mascotExpressions[activeMascotExpression()].speech); setTimeout(()=>{button.classList.remove("mood-cheer");button.classList.add(steps[state.step].id === "reward" ? "mood-celebrate" : "mood-idle");},950); return; }
   if (action === "next") { state.step += 1; state.feedback = ""; render({ speak: true }); return; }

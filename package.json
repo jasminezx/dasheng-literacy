@@ -3,6 +3,9 @@
   "version": "0.0.0-prototype",
   "private": true,
   "scripts": {
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "setup-audio": "python -m pip install -r requirements-audio.txt",
+    "build-audio-cues": "node scripts/build_audio_cues.js",
+    "generate-audio": "node scripts/build_audio_cues.js && python scripts/generate_audio.py"
   }
 }

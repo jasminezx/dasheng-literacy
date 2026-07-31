@@ -16,6 +16,17 @@ npm run dev
 
 然后在电脑浏览器打开 <http://127.0.0.1:4173/?variant=A>。
 
+## 预生成语音小样
+
+30 天课程使用 `edge-tts` 预生成语音。网页优先播放 `assets/audio` 中的 MP3，未命中的临时反馈继续使用浏览器系统语音。
+
+```powershell
+npm run setup-audio
+npm run generate-audio
+```
+
+`scripts/build_audio_cues.js` 会从课程内容自动整理台词到 `scripts/audio-cues.json`；默认统一使用晓晓音色（与 `day01-intro.mp3` 相同），修改课程后运行 `npm run generate-audio` 即可补齐音频。
+
 命令行还会打印一个 `http://局域网地址:4173`。让 iPad 与电脑连接同一 Wi-Fi，在 iPad Safari 中打开该地址即可触控体验；如果 Windows 防火墙拦截，需要允许本地网络访问。它仍是网页原型，不是已安装的 iPad App。
 
 ## GitHub Pages 发布
